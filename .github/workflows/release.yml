@@ -3,13 +3,19 @@ name: Release
 # On every push to main, release-please opens/updates a Release PR that bumps the
 # version and updates CHANGELOG.md from conventional commits. Merging that PR
 # creates the tag and GitHub Release, and only then is the package published.
-# A GitHub Release created by hand also triggers publishing.
+#
+# Publishing always runs on the release tag (the `pypi` environment only allows
+# `v*` tags):
+# - Releases created by release-please use GITHUB_TOKEN, which cannot trigger
+#   `release` events, so the release-please job dispatches this workflow on the tag.
+# - A GitHub Release published by hand triggers the `release` event directly.
 
 on:
   push:
     branches: [main]
   release:
     types: [published]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -21,9 +27,8 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+      actions: write  # to dispatch the publish run on the new tag
     outputs:
-      release_created: ${{ steps.release.outputs.release_created }}
-      tag_name: ${{ steps.release.outputs.tag_name }}
       pr: ${{ steps.release.outputs.pr }}
     steps:
       - id: release
@@ -31,6 +36,13 @@ jobs:
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+      - name: Start publish run on the release tag
+        if: steps.release.outputs.release_created == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.release.outputs.tag_name }}
+        run: gh workflow run release.yml --ref "$TAG"
 
   # release-please bumps pyproject.toml but not uv.lock, which also records the
   # package version. Re-lock on the Release PR branch so `uv sync --locked` passes.
@@ -58,20 +70,22 @@ jobs:
           git push
 
   build:
-    needs: release-please
-    if: >-
-      !cancelled() && (
-        github.event_name == 'release' ||
-        needs.release-please.outputs.release_created == 'true'
-      )
+    if: github.event_name != 'push' && github.ref_type == 'tag'
     runs-on: ubuntu-latest
     env:
-      TAG: ${{ github.event_name == 'release' && github.event.release.tag_name || needs.release-please.outputs.tag_name }}
+      TAG: ${{ github.ref_name }}
     steps:
       - uses: actions/checkout@v5
-        with:
-          ref: ${{ env.TAG }}
       - uses: astral-sh/setup-uv@v6
+      - name: Check a published GitHub Release exists for the tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if [ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" != "false" ]; then
+            echo "No published GitHub Release for ${TAG}" >&2
+            exit 1
+          fi
       - name: Check tag matches package version
         run: |
           version="$(uv version --short)"
@@ -89,7 +103,6 @@ jobs:
 
   publish:
     needs: build
-    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     environment:
       name: pypi
