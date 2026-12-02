@@ -1,7 +1,7 @@
 [project]
 name = "krantzy-project-utils"
 version = "0.1.0"
-description = "Add your description here"
+description = "Small, reusable helpers shared across krantzy's Python projects."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -10,6 +10,24 @@ authors = [
 ]
 requires-python = ">=3.12"
 dependencies = []
+keywords = ["utilities", "helpers"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Typing :: Typed",
+]
+
+[project.urls]
+Homepage = "https://github.com/krantzy-dev/krantzy_project_utils"
+Repository = "https://github.com/krantzy-dev/krantzy_project_utils"
+Issues = "https://github.com/krantzy-dev/krantzy_project_utils/issues"
+Changelog = "https://github.com/krantzy-dev/krantzy_project_utils/blob/main/CHANGELOG.md"
 
 [build-system]
 requires = ["uv_build>=0.13.9,<0.14.0"]
