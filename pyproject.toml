@@ -9,7 +9,9 @@ authors = [
     { name = "krantzy", email = "yannik.krantz@proton.me" }
 ]
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "pydantic-settings>=2.16.4",
+]
 keywords = ["utilities", "helpers"]
 classifiers = [
     "Development Status :: 3 - Alpha",
